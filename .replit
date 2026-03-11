@@ -1,0 +1,58 @@
+modules = ["nodejs-20", "web", "postgresql-16"]
+run = "npm run dev"
+hidden = [".config", ".git", "generated-icon.png", "node_modules", "dist"]
+
+[nix]
+channel = "stable-24_05"
+# Bug 55 fix: "chromium" (~300 MB) was listed here despite there being no
+# puppeteer, playwright, or any browser-automation package in package.json.
+# Removed to stop it being installed on every environment build / cold start.
+packages = ["imagemagick", "libxcrypt", "pkg-config", "xsimd"]
+
+[deployment]
+deploymentTarget = "autoscale"
+build = ["npm", "run", "build"]
+run = ["npm", "run", "start"]
+
+[[ports]]
+localPort = 5000
+externalPort = 80
+
+[env]
+PORT = "5000"
+
+[workflows]
+runButton = "Start BullWiser"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start application"
+
+[[workflows.workflow]]
+name = "Start application"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run dev"
+waitForPort = 5000
+
+# Bug 54 fix: "Start BullWiser" was defined twice (lines 42–49 and 51–58 in the original).
+# In TOML the last definition of a duplicate key wins, so the first was silently ignored.
+# Kept only one definition.
+[[workflows.workflow]]
+name = "Start BullWiser"
+author = 45665214
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run dev"
+
+[agent]
+integrations = ["javascript_database==1.0.0", "javascript_openai==1.0.0", "javascript_auth_all_persistance==1.0.0"]
